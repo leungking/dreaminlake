@@ -5,24 +5,25 @@ A Typecho theme built around original parchment / torn-paper artwork: light parc
 - **Live demo**: [梦里依稀的小湖 (610000.xyz)](https://610000.xyz/)
 - **Requires**: Typecho 1.3
 - **Tested on**: PHP 8.3 / MySQL; desktop, tablet, mobile, and the WeChat in-app browser
-- **Current version**: v20261121 (2026-11-21)
+- **Current version**: v20261129d (2026-11-29)
 
 ![DreamInLake](screenshot.png)
 
 > A theme first released in 2015, revived and polished with AI in 2026. Free and open source (MIT) — issues, improvements and pull requests are warmly welcome.
 
-## What's new in v20261121
-
-- List video thumbnails: posts with video but no image now show a video thumbnail on list cards — the video cover when present, otherwise the first frame (small muted preview); a ▶ badge marks video cards; image thumbnails still take precedence; Bilibili-only posts have no thumbnail yet.
-- Previous / next navigation refactored (thanks to @jrotty, PR #1): compatible with both Typecho 1.2 and 1.3; a null-options warning fixed; a dedicated widget alias (`Widget_Archive@adjacent`) so fetching the adjacent post no longer pollutes the main list widget.
-
-## What's new since v20261121 (in `main`, not yet packaged)
+## What's new in v20261129d
 
 - Pagination unified to 7 buttons, no duplicates, no ellipsis; short lists show all page numbers with no arrows.
 - Dark-mode article `h2` underline changed to light beige; single-image banners and 9-grid cells pin images to the top (`object-position: top`).
 - Date badges now follow the post's category: 6 color families × 3 shades (18 colors), deterministic per post — the same post never changes color between pages.
 - Performance: CSS/JS ship minified; list-card thumbnails use pre-generated 480px WebP images (article bodies still use the originals); PJAX caches visited pages in memory and prefetches on hover.
 - Sharing & SEO: article pages use the post's first image as `og:image` (with dimensions) and `twitter:image`; Article JSON-LD added. The random-posts helper no longer uses MySQL-only `RAND()` — it shuffles in PHP, so it works on SQLite too.
+
+
+## What's new in v20261121
+
+- List video thumbnails: posts with video but no image now show a video thumbnail on list cards — the video cover when present, otherwise the first frame (small muted preview); a ▶ badge marks video cards; image thumbnails still take precedence; Bilibili-only posts have no thumbnail yet.
+- Previous / next navigation refactored (thanks to @jrotty, PR #1): compatible with both Typecho 1.2 and 1.3; a null-options warning fixed; a dedicated widget alias (`Widget_Archive@adjacent`) so fetching the adjacent post no longer pollutes the main list widget.
 
 **中文说明见下方 [中文版](#中文版)。**
 
@@ -164,22 +165,23 @@ Issues and pull requests are welcome — bug fixes, compatibility work, new feat
 - **演示站**：[梦里依稀的小湖](https://610000.xyz/)
 - **适用**：Typecho 1.3
 - **实测环境**：PHP 8.3 / MySQL，PC、平板、手机、微信内置浏览器
-- **当前版本**：v20261121（2026-11-21）
+- **当前版本**：v20261129d（2026-11-29）
 
 > 这是一款 2015 年的老主题，2026 年利用 AI 重新打磨升级。免费开源（MIT），欢迎使用，也欢迎一起完善和拓展它。
 
-## v20261121 更新内容
-
-- 列表视频缩略图：没有图片的文章，如果带视频也会在列表卡片右侧显示缩略图——有封面用封面，没封面用视频首帧（小尺寸静音预览），右下角带 ▶ 标记；有图时仍优先显示图片；纯 B 站引用暂无缩略图。
-- 上一篇 / 下一篇重构（感谢 @jrotty 的 PR #1）：同时兼容 Typecho 1.2 和 1.3；修复空配置警告；用独立挂件别名（`Widget_Archive@adjacent`），取相邻文章不再污染主列表。
-
-## v20261121 之后更新内容（已进 main，尚未打包）
+## v20261129d 更新内容
 
 - 分页统一为 7 个按钮，无重复、无省略号；页数 ≤7 时只显示全部页码、不显示箭头。
 - 深色模式下文章 h2 下划线改浅米色；单图横幅与九宫格格子图片顶部对齐（`object-position: top`）。
 - 日期章按文章分类分色：6 个色系 × 3 色（共 18 色），同一篇文章在任何页面颜色固定不变。
 - 性能：CSS/JS 发压缩版；列表卡片缩略图改用预生成的 480px WebP 小图（正文仍用原图）；PJAX 加内存缓存与悬停预取。
 - 分享与 SEO：文章页用首图原图做 `og:image`（附宽高）与 `twitter:image`；新增 Article JSON-LD。随机文章函数不再用 MySQL 专属的 `RAND()`，改 PHP 里 shuffle，SQLite 也能用。
+
+
+## v20261121 更新内容
+
+- 列表视频缩略图：没有图片的文章，如果带视频也会在列表卡片右侧显示缩略图——有封面用封面，没封面用视频首帧（小尺寸静音预览），右下角带 ▶ 标记；有图时仍优先显示图片；纯 B 站引用暂无缩略图。
+- 上一篇 / 下一篇重构（感谢 @jrotty 的 PR #1）：同时兼容 Typecho 1.2 和 1.3；修复空配置警告；用独立挂件别名（`Widget_Archive@adjacent`），取相邻文章不再污染主列表。
 
 ## 功能特性
 
