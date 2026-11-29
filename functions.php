@@ -38,13 +38,17 @@ $defaults = array(
 'after' => '</ul>',
 'xformat' => '<li><a href="{permalink}">{title}</a></li>'
 );
+/* 20261129d：原来 ORDER BY RAND() 只在 MySQL 能用，SQLite 会报错；且本函数
+   目前没有任何调用方。改成 PHP 里 shuffle（取全部已发布文章的 cid 再随机取
+   N 篇），MySQL / SQLite 通用，输出格式不变。 */
 $db = Typecho_Db::get();
-$sql = $db->select()->from('table.contents')
+$cids = $db->fetchAll($db->select('cid')->from('table.contents')
 ->where('status = ?','publish')
-->where('type = ?', 'post')
-->limit($defaults['number'])
-->order('RAND()');
-$result = $db->fetchAll($sql);
+->where('type = ?', 'post'));
+shuffle($cids);
+$cids = array_slice(array_column($cids, 'cid'), 0, $defaults['number']);
+if (empty($cids)) { echo $defaults['before'] . $defaults['after']; return; }
+$result = $db->fetchAll($db->select()->from('table.contents')->where('cid IN ?', $cids));
 echo $defaults['before'];
 foreach($result as $val){
 $val = Typecho_Widget::widget('Widget_Abstract_Contents')->filter($val);
@@ -77,8 +81,8 @@ function themeFields($layout) {
 */
 
 
-/* 取文章第一张图做列表缩略图；无图返回空 */
-function theme_post_thumb($widget) {
+/* 取文章第一张图的绝对地址；无图返回空（列表缩略图与 og:image 共用） */
+function theme_post_first_image($widget) {
     $text = isset($widget->text) ? (string) $widget->text : '';
     $url = '';
     if (preg_match('/<img[^>]+src=["\']([^"\']+)["\']/', $text, $m)) {
@@ -101,10 +105,41 @@ function theme_post_thumb($widget) {
         ob_start(); $widget->options->siteUrl(); $base = ob_get_clean();
         $url = rtrim($base, '/') . '/' . ltrim($url, '/');
     }
+    return $url;
+}
+
+/* 取文章第一张图做列表缩略图；无图返回空 */
+function theme_post_thumb($widget) {
+    $url = theme_post_first_image($widget);
+    if ('' === $url) return '';
     /* 卡片只显示 230px（2 倍屏 460 足够），Pexels 图降到 w=480 省流量；
        文章正文仍用原图，不受影响。 */
     if (false !== strpos($url, 'images.pexels.com')) {
         $url = preg_replace('/([?&]w=)\d+/', '${1}480', $url, 1);
+    }
+    /* 本站 uploads 原图：优先用预生成的 -480.webp 缩略图（宽 480，见
+       tools/gen-thumbs-480.php，一次性生成；没有就用原图兜底）。
+       GIF 不做（动图缩略会丢动画）。 */
+    $dlPath = parse_url($url, PHP_URL_PATH);
+    if (is_string($dlPath) && false !== strpos($dlPath, '/usr/uploads/')) {
+        $dlBase = preg_replace('/\.(jpe?g|png|webp)$/i', '', $dlPath);
+        if (is_string($dlBase) && $dlBase !== $dlPath) {
+            $dlVariantPath = $dlBase . '-480.webp';
+            if (is_file(rtrim((string) __TYPECHO_ROOT_DIR__, '/') . $dlVariantPath)) {
+                $url = str_replace($dlPath, $dlVariantPath, $url);
+            }
+        }
+    }
+    return $url;
+}
+
+/* 取文章首图做 og:image / twitter:image：用原图（不用 -480.webp 小图，微信等
+   分享端对 WebP 小图支持不好）；Pexels 图取 w=1200 的版本；无图返回空 */
+function theme_post_og_image($widget) {
+    $url = theme_post_first_image($widget);
+    if ('' === $url) return '';
+    if (false !== strpos($url, 'images.pexels.com')) {
+        $url = preg_replace('/([?&]w=)\d+/', '${1}1200', $url, 1);
     }
     return $url;
 }
@@ -274,6 +309,28 @@ function theme_sticky_cids() {
     return $cids;
 }
 
+/* 日期章配色（20261129a）：同分类一个色系，系内 3 色按 cid 轮换。
+   色系由分类定（写死映射，不按创建顺序排，新增分类不移位）：技术 tech -> 5 青蓝，
+   AI 指令 ai -> 4 紫，杂谈 default -> 1 赭石棕；其余分类按 mid 取模兜底，
+   无分类时按 cid 取模兜底。系内色号 = cid % 3 + 1（深/主/浅），
+   必须是确定性计算，绝不用 rand()，否则同一篇文章每次打开变色。
+   返回 "系-色" 如 "5-2"，对应 style.css 的 .entry-date-tone-5-2。 */
+function theme_date_tone(int $cid, $categoryMid = null, ?string $categorySlug = null): string {
+    $bySlug = array('tech' => 5, 'ai' => 4, 'default' => 1);
+    $byMid = array(1 => 5, 46 => 4, 47 => 1);
+    if (null !== $categorySlug && isset($bySlug[$categorySlug])) {
+        $system = $bySlug[$categorySlug];
+    } elseif (null !== $categoryMid && isset($byMid[(int) $categoryMid])) {
+        $system = $byMid[(int) $categoryMid];
+    } elseif (null !== $categoryMid) {
+        $system = ((int) $categoryMid % 6) + 1;
+    } else {
+        $system = ($cid % 6) + 1;
+    }
+    $shade = ($cid % 3) + 1;
+    return $system . '-' . $shade;
+}
+
 /* 上下篇（替代核心 thePrev/theNext，修同秒文章互不可见的问题）：
    核心只用 created 严格比较（< 或 >），同一秒发布的文章互相跳过。
    这里以 (created, cid) 双键排序：同秒文章按 cid 衔接，全站形成一条不断链。
@@ -320,4 +377,115 @@ function theme_adjacent_post($widget, $prev = true) {
     if (!$db->fetchRow($row)) return null;
     $db->fetchRow($row, array($t, 'push'));
     return array('title' => $t->title, 'permalink' => $t->permalink);
+}
+
+/* 20261122h：统一 7 按钮分页（上一页、首页、中间页、当前页、中间页、末页、下一页），无重复、无省略号。
+   规则：1、2、3 页藏上一页；末页、末页-1、末页-2 藏下一页（箭头会和已显示的页码重复）；
+   藏掉箭头后补一个页码，凑满 7 个；中间页 = (首+当前)/2、(当前+末)/2 向下取整，
+   撞上箭头目标时向外挪一位；不够 7 个时按最大间隔中点补齐。
+   短列表（总页数 ≤7）只显示全部页码，不显示箭头（箭头一定会和页码重复）。 */
+function dl_pagination_plan($current, $total) {
+    $current = (int) $current;
+    $total = (int) $total;
+    if ($total < 1) return array('prev' => false, 'numbers' => array(), 'next' => false);
+    if ($total <= 7) {
+        return array('prev' => false, 'numbers' => range(1, $total), 'next' => false);
+    }
+    $prev = ($current >= 4);
+    $next = ($current <= $total - 3);
+    $forbidden = array();
+    if ($prev) $forbidden[$current - 1] = 1;
+    if ($next) $forbidden[$current + 1] = 1;
+    $need = 7 - ($prev ? 1 : 0) - ($next ? 1 : 0);
+    $nums = array();
+    $add = function ($n) use (&$nums, $forbidden, $total) {
+        $n = (int) $n;
+        if ($n < 1 || $n > $total) return;
+        if (isset($forbidden[$n])) return;
+        if (!in_array($n, $nums, true)) $nums[] = $n;
+    };
+    $add(1); $add($current); $add($total);
+    $mid1 = (int) ((1 + $current) / 2);
+    $mid2 = (int) (($current + $total) / 2);
+    $add($mid1);
+    if (isset($forbidden[$mid2])) {
+        $add($mid2 + 1);
+        $add($mid2 - 1);
+    } else {
+        $add($mid2);
+    }
+    sort($nums, SORT_NUMERIC);
+    while (count($nums) < $need) {
+        $bestGap = 1; $bestCand = 0;
+        $count = count($nums);
+        for ($i = 0; $i < $count - 1; $i++) {
+            $lo = $nums[$i]; $hi = $nums[$i + 1];
+            $gap = $hi - $lo;
+            if ($gap < 2) continue;
+            $mid = (int) (($lo + $hi) / 2);
+            $cand = 0;
+            for ($d = 0; $d < $gap; $d++) {
+                $tries = (0 === $d) ? array($mid) : array($mid + $d, $mid - $d);
+                foreach ($tries as $v) {
+                    if ($v > $lo && $v < $hi && !isset($forbidden[$v]) && !in_array($v, $nums, true)) { $cand = $v; break; }
+                }
+                if (0 !== $cand) break;
+            }
+            if (0 !== $cand && $gap > $bestGap) { $bestGap = $gap; $bestCand = $cand; }
+        }
+        if (0 === $bestCand) break;
+        $nums[] = $bestCand;
+        sort($nums, SORT_NUMERIC);
+    }
+    sort($nums, SORT_NUMERIC);
+    return array('prev' => $prev, 'numbers' => array_slice($nums, 0, $need), 'next' => $next);
+}
+
+function theme_page_nav($widget, $prev = '&laquo;', $next = '&raquo;') {
+    /* 全部页码（无省略号）取自核心输出 */
+    ob_start();
+    $widget->pageNav($prev, $next, 1000);
+    $html = (string) ob_get_clean();
+    if ('' === $html) return;
+    $prevHref = '';
+    $nextHref = '';
+    $pages = array();
+    $current = 0;
+    if (!preg_match_all('/<li([^>]*)><a href="([^"]*)">([^<]*)<\/a><\/li>/', $html, $m, PREG_SET_ORDER)) {
+        $widget->pageNav($prev, $next);
+        return;
+    }
+    foreach ($m as $item) {
+        $attr = $item[1];
+        $href = $item[2];
+        $text = trim($item[3]);
+        if (false !== strpos($attr, 'prev')) { $prevHref = $href; continue; }
+        if (false !== strpos($attr, 'next')) { $nextHref = $href; continue; }
+        if (!ctype_digit($text)) continue;
+        $num = (int) $text;
+        $pages[$num] = $href;
+        if (false !== strpos($attr, 'current')) $current = $num;
+    }
+    if (empty($pages) || 0 === $current) {
+        $widget->pageNav($prev, $next);
+        return;
+    }
+    $total = max(array_keys($pages));
+    $plan = dl_pagination_plan($current, $total);
+    echo '<ol class="page-navigator">';
+    if ($plan['prev'] && '' !== $prevHref) {
+        echo '<li class="prev"><a href="' . $prevHref . '">' . $prev . '</a></li>';
+    }
+    foreach ($plan['numbers'] as $num) {
+        if (!isset($pages[$num])) continue;
+        if ($num === $current) {
+            echo '<li class="current"><a href="' . $pages[$num] . '">' . $num . '</a></li>';
+        } else {
+            echo '<li><a href="' . $pages[$num] . '">' . $num . '</a></li>';
+        }
+    }
+    if ($plan['next'] && '' !== $nextHref) {
+        echo '<li class="next"><a href="' . $nextHref . '">' . $next . '</a></li>';
+    }
+    echo '</ol>';
 }

@@ -11,5 +11,5 @@
 <?php else: ?>
 <?php $this->need('random-cards.php'); ?>
 <?php endif; ?>
-<?php $this->pageNav('&laquo;', '&raquo;'); ?>
+<?php theme_page_nav($this); ?>
 <?php $this->need('footer.php'); ?>

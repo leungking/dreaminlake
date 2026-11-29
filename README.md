@@ -16,6 +16,14 @@ A Typecho theme built around original parchment / torn-paper artwork: light parc
 - List video thumbnails: posts with video but no image now show a video thumbnail on list cards — the video cover when present, otherwise the first frame (small muted preview); a ▶ badge marks video cards; image thumbnails still take precedence; Bilibili-only posts have no thumbnail yet.
 - Previous / next navigation refactored (thanks to @jrotty, PR #1): compatible with both Typecho 1.2 and 1.3; a null-options warning fixed; a dedicated widget alias (`Widget_Archive@adjacent`) so fetching the adjacent post no longer pollutes the main list widget.
 
+## What's new since v20261121 (in `main`, not yet packaged)
+
+- Pagination unified to 7 buttons, no duplicates, no ellipsis; short lists show all page numbers with no arrows.
+- Dark-mode article `h2` underline changed to light beige; single-image banners and 9-grid cells pin images to the top (`object-position: top`).
+- Date badges now follow the post's category: 6 color families × 3 shades (18 colors), deterministic per post — the same post never changes color between pages.
+- Performance: CSS/JS ship minified; list-card thumbnails use pre-generated 480px WebP images (article bodies still use the originals); PJAX caches visited pages in memory and prefetches on hover.
+- Sharing & SEO: article pages use the post's first image as `og:image` (with dimensions) and `twitter:image`; Article JSON-LD added. The random-posts helper no longer uses MySQL-only `RAND()` — it shuffles in PHP, so it works on SQLite too.
+
 **中文说明见下方 [中文版](#中文版)。**
 
 ## Features
@@ -23,7 +31,7 @@ A Typecho theme built around original parchment / torn-paper artwork: light parc
 ### Visuals & responsive layout
 - Original artwork throughout: brick-wall header, parchment body, torn-paper edges, footer — five theme images form one visual set.
 - Three form factors: desktop (content centered, max 1180px), tablet, and mobile (≤640px single column; the paper is scaled up so its transparent edges crop away and text sits directly on the paper).
-- Date badges: every post carries a round, stamp-like date badge in 6 rotating colors.
+- Date badges: every post carries a round, stamp-like date badge; its color follows the post's category — 6 color families × 3 shades (18 colors), fixed per post.
 
 ### Dark mode (the light-bulb switch)
 - The hanging bulb in the header is the switch: **bulb on = dark, bulb off = light**. The state is always visible, with no hover effects; the click target hugs the bulb itself (positioned by in-image coordinates), so clicking the cord or the surrounding area does nothing.
@@ -46,6 +54,7 @@ A Typecho theme built around original parchment / torn-paper artwork: light parc
 
 ### Performance
 - Player libraries load on demand: a text-only page skips ~216KB of player code.
+- CSS/JS ship minified (unminified sources live in `src/`, see `src/README.md`); list-card thumbnails use pre-generated 480px WebP images; PJAX caches visited pages in memory and prefetches on hover.
 - CSS/JS URLs carry version parameters for cache busting; static assets pair well with long server-side caching (images/media 30 days, CSS/JS 7 days).
 
 ### Search & comments
@@ -84,6 +93,7 @@ dreaminlake/
 ├── media.php        # Shortcode parser (music / video / bilibili / gallery)
 ├── media.js         # Frontend script (PJAX / lightbox / players)
 ├── style.css        # Stylesheet
+├── src/             # Unminified sources (style.css / media.js — edit here, then minify)
 ├── assets/          # Player libraries (APlayer / ArtPlayer, lazy-loaded)
 ├── images/          # Theme artwork (brick wall / parchment / bulb, etc.)
 ├── screenshot.png   # Theme screenshot
@@ -127,7 +137,7 @@ export default {
 
 ## Notes
 
-1. **Bump the version parameter when you edit CSS/JS**: after changing `style.css`, update the `style.css?v=` value in `header.php`; after `media.js`, the one in `footer.php`. Otherwise browsers (WeChat especially) keep serving the old cached files and your change looks like a no-op.
+1. **Bump the version parameter when you edit CSS/JS**: edit the sources in `src/` first and minify them into `style.css` / `media.js` (see `src/README.md`); then update the `style.css?v=` value in `header.php` (or `media.js?v=` in `footer.php`). Otherwise browsers (WeChat especially) keep serving the old cached files and your change looks like a no-op.
 2. **Don't stack browser night mode on top**: if the browser's own "dark web / night mode" is on, it darkens the page a second time and the background goes nearly black. Use one or the other — when using the bulb's dark mode, turn the browser feature off (or whitelist the site).
 3. **Never lazy-load grid images**: the theme handles iOS Safari compatibility itself (its native lazy loading randomly drops images); don't add `loading="lazy"` to `[gallery]` images.
 4. **The bulb image and its click area are a pair**: the click target is positioned for the current bulb artwork (glass bulb at x153–188, y67–125 inside the image). If you replace the bulb art, adjust `#bulbHit` in `style.css` to match.
@@ -163,12 +173,20 @@ Issues and pull requests are welcome — bug fixes, compatibility work, new feat
 - 列表视频缩略图：没有图片的文章，如果带视频也会在列表卡片右侧显示缩略图——有封面用封面，没封面用视频首帧（小尺寸静音预览），右下角带 ▶ 标记；有图时仍优先显示图片；纯 B 站引用暂无缩略图。
 - 上一篇 / 下一篇重构（感谢 @jrotty 的 PR #1）：同时兼容 Typecho 1.2 和 1.3；修复空配置警告；用独立挂件别名（`Widget_Archive@adjacent`），取相邻文章不再污染主列表。
 
+## v20261121 之后更新内容（已进 main，尚未打包）
+
+- 分页统一为 7 个按钮，无重复、无省略号；页数 ≤7 时只显示全部页码、不显示箭头。
+- 深色模式下文章 h2 下划线改浅米色；单图横幅与九宫格格子图片顶部对齐（`object-position: top`）。
+- 日期章按文章分类分色：6 个色系 × 3 色（共 18 色），同一篇文章在任何页面颜色固定不变。
+- 性能：CSS/JS 发压缩版；列表卡片缩略图改用预生成的 480px WebP 小图（正文仍用原图）；PJAX 加内存缓存与悬停预取。
+- 分享与 SEO：文章页用首图原图做 `og:image`（附宽高）与 `twitter:image`；新增 Article JSON-LD。随机文章函数不再用 MySQL 专属的 `RAND()`，改 PHP 里 shuffle，SQLite 也能用。
+
 ## 功能特性
 
 ### 视觉与响应式
 - 原创美术：页头砖墙、羊皮纸正文、撕纸边缘、页脚，五张主题图构成整套视觉。
 - 三端自适应：PC（最大 1180px 居中）、平板、手机（≤640px 单列 + 纸面放大挤出透明边，文字贴纸面排版）。
-- 日期章：每篇文章带彩色圆形日期章（6 种色调轮换）。
+- 日期章：每篇文章带彩色圆形日期章，按分类分 6 个色系、每系 3 色（共 18 色），同一篇文章颜色固定。
 
 ### 深色模式（灯泡切换）
 - 顶部灯泡即开关：**灯亮 = 深色，灯灭 = 浅色**，状态常显、无悬停效果；点击区紧贴灯泡本体（按图内坐标定位），点吊线和周围不触发。
@@ -191,6 +209,7 @@ Issues and pull requests are welcome — bug fixes, compatibility work, new feat
 
 ### 性能
 - 播放器库按需加载：页面上有音乐/视频元素时才拉取对应库，纯文字页省约 216KB。
+- CSS/JS 发压缩版（未压缩源码在 `src/`，见 `src/README.md`）；列表卡片缩略图用预生成的 480px WebP 小图；PJAX 缓存看过的页面、悬停时预取。
 - CSS/JS 带版本参数，更新自动破缓存；静态资源可配合服务器长缓存（图片/音视频 30 天、CSS/JS 7 天）。
 
 ### 搜索与评论
@@ -229,6 +248,7 @@ dreaminlake/
 ├── media.php        # 短代码解析（音乐 / 视频 / B站 / 九宫格）
 ├── media.js         # 前台脚本（PJAX / 灯箱 / 播放器）
 ├── style.css        # 样式表
+├── src/             # 未压缩源码（style.css / media.js，改这里再压缩）
 ├── assets/          # 播放器库（APlayer / ArtPlayer，按需加载）
 ├── images/          # 主题美术图（砖墙 / 羊皮纸 / 灯泡等）
 ├── screenshot.png   # 主题截图
@@ -272,7 +292,7 @@ export default {
 
 ## 注意事项
 
-1. **改样式必须升版本号**：修改 `style.css` 后，务必同步修改 `header.php` 里 `style.css?v=` 的参数；修改 `media.js` 后同步改 `footer.php` 里的 `?v=`。否则浏览器（尤其微信）会长期读旧缓存，改了像没改。
+1. **改样式必须升版本号**：先改 `src/` 里的源码再压缩成 `style.css` / `media.js`（见 `src/README.md`）；然后同步修改 `header.php` 里 `style.css?v=` 的参数（`media.js` 改 `footer.php` 里的 `?v=`）。否则浏览器（尤其微信）会长期读旧缓存，改了像没改。
 2. **深色不要叠浏览器夜间模式**：若浏览器开了自带"网页深色/夜间模式"，它会在本站深色之上再盖一层，背景会接近全黑。二选一：用灯泡深色时，关掉浏览器的网页深色（或把本站加白名单）。
 3. **九宫格图片不要加懒加载**：主题已按 iOS Safari 的兼容性处理（该浏览器原生懒加载会随机丢图），自行改图时勿给九宫格图片加 `loading="lazy"`。
 4. **灯泡图与点击区是配套的**：点击区坐标按现有灯泡图（玻璃泡在图内 x153–188、y67–125）定位；若更换灯泡美术图，需同步调整 `style.css` 中 `#bulbHit` 的位置与尺寸。

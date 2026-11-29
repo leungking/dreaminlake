@@ -18,6 +18,17 @@ if (!empty($pick)) {
     foreach ($rows as $row) $byCid[$row['cid']] = $row;
     foreach ($pick as $cid) if (isset($byCid[$cid])) $rand[] = $byCid[$cid];
 }
+/* 日期章色系与 post-date.php 一致：按首分类定色系（本站每篇只有 1 个分类，
+   取 relationships 里该文的分类 mid 即可），无分类时 theme_date_tone 按 cid 兜底。 */
+$catMidByCid = array();
+if (!empty($pick)) {
+    $catRows = $db->fetchAll($db->select('table.relationships.cid', 'table.relationships.mid')
+        ->from('table.relationships')
+        ->join('table.metas', 'table.relationships.mid = table.metas.mid')
+        ->where('table.metas.type = ?', 'category')
+        ->where('table.relationships.cid IN ?', $pick));
+    foreach ($catRows as $catRow) $catMidByCid[(int) $catRow['cid']] = (int) $catRow['mid'];
+}
 if (!empty($rand)):
 ?>
 <div class="dl-random-cards">
@@ -48,7 +59,7 @@ if (!empty($rand)):
         $ts = $post['created'] + $tz;
         $sign = $tz >= 0 ? '+' : '-'; $abs = abs($tz);
         $off = sprintf('%s%02d:%02d', $sign, intdiv($abs, 3600), intdiv($abs % 3600, 60));
-        $tone = ((int) $post['cid'] % 6) + 1;
+        $tone = theme_date_tone((int) $post['cid'], isset($catMidByCid[(int) $post['cid']]) ? $catMidByCid[(int) $post['cid']] : null);
     ?>
 <article class="post-block<?php if ('' !== $dlThumb): ?> has-thumb<?php endif; ?>">
     <div class="post-block-main">

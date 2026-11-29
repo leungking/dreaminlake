@@ -7,5 +7,5 @@
 <?php else: ?>
 <section class="empty-state"><h2>没有找到相关内容</h2></section>
 <?php endif; ?>
-<?php $this->pageNav('&laquo;', '&raquo;'); ?>
+<?php theme_page_nav($this); ?>
 <?php $this->need('footer.php'); ?>

@@ -32,5 +32,5 @@ endif;
 <?php if (in_array((int) $this->cid, $dlStickyCids, true)) continue; ?>
 <?php $this->need('post-block.php'); ?>
 <?php endwhile; ?>
-<?php $this->pageNav('&laquo;', '&raquo;'); ?>
+<?php theme_page_nav($this); ?>
 <?php $this->need('footer.php'); ?>
